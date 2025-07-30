@@ -38,5 +38,5 @@ To train our model in the paper, run this command:
 python main.py
 ```
 
->📋 Before training, specify the data set and training configuration using the options_XX_XX.py file
+>📋 Before training, specify the data set and training configuration using the options_XX_XX.py file. <br>
 >📋 Other experimental files can be found in the "experiments" folder.
