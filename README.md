@@ -20,7 +20,7 @@ Feature prototype learning with global-local fused features and multi-level deep
 
 |  |  |  |
 | :---: | :---: | :---: |
-| <img src="image/update_design.png" height="300" alt="Prototype Library"><br>EMA ProtoUp. | <img src="image/match.png" height="300" alt="Matching Strategy"><br>MPMatch. | <img src="image/loss.png" height="300" alt="Matching Strategy"><br>ProtoSurv Loss. |
+| <img src="image/update_design.png" height="200" alt="Prototype Library"><br>EMA ProtoUp. | <img src="image/match.png" height="200" alt="Matching Strategy"><br>MPMatch. | <img src="image/loss.png" height="200" alt="Matching Strategy"><br>ProtoSurv Loss. |
 
 ## 📝Requirements
 
