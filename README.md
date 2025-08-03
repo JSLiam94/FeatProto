@@ -24,7 +24,9 @@ Feature prototype learning with global-local fused features and multi-level deep
 
 ## 📃 Dataset
 Download two public datasets from the following link:
+
 [TCGA-LUAD](https://portal.gdc.cancer.gov/projects/TCGA-LUAD)
+
 [TCGA-BLCA](https://portal.gdc.cancer.gov/projects/TCGA-BLCA)
 
 ## 📝Requirements
