@@ -22,6 +22,11 @@ Feature prototype learning with global-local fused features and multi-level deep
 | :---: | :---: | :---: |
 | <img src="image/update_design.png" height="200" alt="Prototype Library"><br>EMA ProtoUp. | <img src="image/match.png" height="200" alt="Matching Strategy"><br>MPMatch. | <img src="image/loss.png" height="200" alt="Matching Strategy"><br>ProtoSurv Loss. |
 
+## 📃 Dataset
+Download two public datasets from the following link:
+[TCGA-LUAD](https://portal.gdc.cancer.gov/projects/TCGA-LUAD)
+[TCGA-BLCA](https://portal.gdc.cancer.gov/projects/TCGA-BLCA)
+
 ## 📝Requirements
 
 Prepare the available PyTorch(>=2.5.1) environment and ：
@@ -30,9 +35,10 @@ Prepare the available PyTorch(>=2.5.1) environment and ：
 pip install -r requirements.txt
 ```
 
+
 ## 🔥 Training
 
-To train our model in the paper, run this command:
+To train and test our model in the paper, please run the following command:
 
 ```train
 python main.py
