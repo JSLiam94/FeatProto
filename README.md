@@ -47,4 +47,4 @@ python main.py
 ```
 
 >📋 Before training, specify the data set and training configuration using the options_XX_XX.py file. <br>
->📋 Other experimental files can be found in the "experiments" folder.
+>📋 Other experimental files can be found in the "experiment" folder.
