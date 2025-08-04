@@ -32,14 +32,14 @@ def parse_args():
     parser.add_argument("--evaluate", action="store_true", dest="evaluate", help="Evaluate model on test set")
     parser.add_argument("--resume", type=str, default="", metavar="PATH", help="Path to latest checkpoint (default: none)")
 
-    parser.add_argument("--OOM", type=int, default=0, help="Ramdomly sampling some patches to avoid OOM error")
+    parser.add_argument("--OOM", type=int, default=0, help="Randomly sampling some patches to avoid OOM error")
 
     # Model Parameters.
     parser.add_argument(
         "--model",
         type=str,
         default="CCL",
-        help="Type of model (Default: cmta)",
+        help="Type of model (Default: CCL)",
     )
     parser.add_argument(
         "--model_size",
@@ -101,4 +101,5 @@ def parse_args():
     args = parser.parse_args()
     print(args.update_method)
     return args
+
 
