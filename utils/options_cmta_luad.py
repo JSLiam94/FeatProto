@@ -25,6 +25,9 @@ def parse_args():
         default="tcga_luad",
         help='Which cancer type within ./splits/<which_dataset> to use for training. Used synonymously for "task" (Default: tcga_luad_100)',
     )
+    parser.add_argument(
+        "--visualize_prototypes", action='store_true', default=False,
+    )
     parser.add_argument("--log_data", action="store_true", default=True, help="Log data using tensorboard")
     parser.add_argument("--evaluate", action="store_true", dest="evaluate", help="Evaluate model on test set")
     parser.add_argument("--resume", type=str, default="expirements\model_cmta_luad.pth.tar", metavar="PATH", help="Path to latest checkpoint (default: none)")
@@ -98,3 +101,4 @@ def parse_args():
     args = parser.parse_args()
     print(args.update_method)
     return args
+
