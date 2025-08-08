@@ -10,17 +10,16 @@ To overcome the challenges of interpretability in survival analysis, we propose 
 
 ## 🧗 Compare with other survival prediction methods
 
-<div align="center">
-<img src="image/compare.png" width="60%">
-</div>
+<img height="400" alt="compare" src="https://github.com/user-attachments/assets/728e18b3-5861-4991-83c8-9cbf1c32ad2a" />
+
 
 Feature prototype learning with global-local fused features and multi-level deep prototype matching for interpretable survival prediction;
 
 ## 💡highlight
 
-|  |  |  |
-| :---: | :---: | :---: |
-| <img src="image/update_design.png" height="200" alt="Prototype Library"><br>EMA ProtoUp. | <img src="image/match.png" height="200" alt="Matching Strategy"><br>MPMatch. | <img src="image/loss.png" height="200" alt="Matching Strategy"><br>ProtoSurv Loss. |
+<img height="150" alt="update_design" src="https://github.com/user-attachments/assets/ca13d0fa-e89c-4702-9c0a-a715bf2b9e1b" />
+<img height="150" alt="match" src="https://github.com/user-attachments/assets/9c308f0a-f49d-40b3-b934-0cd49c742b3a" />
+<img height="150" alt="loss" src="https://github.com/user-attachments/assets/cbac06b6-dc82-44ee-9e7f-0b7289d76483" />
 
 ## 📃 Dataset
 Download two public datasets from the following link:
