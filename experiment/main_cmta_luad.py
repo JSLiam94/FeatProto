@@ -35,7 +35,7 @@ def main(args):
     best_score = ["best cindex"]
 
     # start 5-fold CV evaluation.
-    for fold in range(4,5):
+    for fold in range(5):
         # build dataset
         print(f"==================fold{fold}==================")
         dataset = Generic_MIL_Survival_Dataset(
@@ -117,3 +117,4 @@ if __name__ == "__main__":
     args = parse_args()
     results = main(args)
     print("finished!")
+
