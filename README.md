@@ -57,5 +57,5 @@ To train and test our model, please run the following command:
 python main.py
 ```
 
->📋 Before training, specify the data set and training configuration using the options_XX_XX.py file. <br>
+>📋 Before training, specify the dataset and training configuration using the "options_XX_XX.py" file in the "utils" folder. <br>
 >📋 Other experimental files can be found in the "experiment" folder.
