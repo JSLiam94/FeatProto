@@ -17,9 +17,9 @@ Feature prototype learning with global-local fused features and multi-level deep
 
 ## 💡highlight
 
-<img height="162" alt="update_design" src="https://github.com/user-attachments/assets/ca13d0fa-e89c-4702-9c0a-a715bf2b9e1b" />
-<img height="162" alt="match" src="https://github.com/user-attachments/assets/9c308f0a-f49d-40b3-b934-0cd49c742b3a" />
-<img height="162" alt="loss" src="https://github.com/user-attachments/assets/cbac06b6-dc82-44ee-9e7f-0b7289d76483" />
+<img height="160" alt="update_design" src="https://github.com/user-attachments/assets/ca13d0fa-e89c-4702-9c0a-a715bf2b9e1b" />
+<img height="160" alt="match" src="https://github.com/user-attachments/assets/9c308f0a-f49d-40b3-b934-0cd49c742b3a" />
+<img height="160" alt="loss" src="https://github.com/user-attachments/assets/cbac06b6-dc82-44ee-9e7f-0b7289d76483" />
 
 ## 📃 Dataset
 Download two public datasets from the following link:
