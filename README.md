@@ -17,9 +17,9 @@ Feature prototype learning with global-local fused features and multi-level deep
 
 ## 💡highlight
 
-<img height="150" alt="update_design" src="https://github.com/user-attachments/assets/ca13d0fa-e89c-4702-9c0a-a715bf2b9e1b" />
-<img height="150" alt="match" src="https://github.com/user-attachments/assets/9c308f0a-f49d-40b3-b934-0cd49c742b3a" />
-<img height="150" alt="loss" src="https://github.com/user-attachments/assets/cbac06b6-dc82-44ee-9e7f-0b7289d76483" />
+<img height="170" alt="update_design" src="https://github.com/user-attachments/assets/ca13d0fa-e89c-4702-9c0a-a715bf2b9e1b" />
+<img height="170" alt="match" src="https://github.com/user-attachments/assets/9c308f0a-f49d-40b3-b934-0cd49c742b3a" />
+<img height="170" alt="loss" src="https://github.com/user-attachments/assets/cbac06b6-dc82-44ee-9e7f-0b7289d76483" />
 
 ## 📃 Dataset
 Download two public datasets from the following link:
@@ -31,9 +31,9 @@ Download two public datasets from the following link:
 ## 📃 Preprocess
 The CLAM model was employed for fully automated data preprocessing.
 
-<img width="240" height="163" alt="wsi" src="https://github.com/user-attachments/assets/5b2ec499-6e8c-4099-bf95-a4623653f2ed" />
+<img height="180" alt="wsi" src="https://github.com/user-attachments/assets/5b2ec499-6e8c-4099-bf95-a4623653f2ed" />
 
-<img width="505" height="163" alt="patch" src="https://github.com/user-attachments/assets/9d37f6eb-8c4b-46ff-b7f5-fb7a4ed2522b" />
+<img height="180" alt="patch" src="https://github.com/user-attachments/assets/9d37f6eb-8c4b-46ff-b7f5-fb7a4ed2522b" />
 
 
 ## 📝Requirements
