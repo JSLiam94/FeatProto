@@ -32,9 +32,9 @@ Download two public datasets from the following link:
 ## 📃 Preprocess
 The CLAM model was employed for fully automated data preprocessing.
 
-<img width="300" height="204" alt="wsi" src="https://github.com/user-attachments/assets/5b2ec499-6e8c-4099-bf95-a4623653f2ed" />
+<img width="240" height="163" alt="wsi" src="https://github.com/user-attachments/assets/5b2ec499-6e8c-4099-bf95-a4623653f2ed" />
 
-<img width="632" height="204" alt="patch" src="https://github.com/user-attachments/assets/9d37f6eb-8c4b-46ff-b7f5-fb7a4ed2522b" />
+<img width="505" height="163" alt="patch" src="https://github.com/user-attachments/assets/9d37f6eb-8c4b-46ff-b7f5-fb7a4ed2522b" />
 
 
 ## 📝Requirements
