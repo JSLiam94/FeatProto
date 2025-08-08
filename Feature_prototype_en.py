@@ -27,6 +27,9 @@ class FeaturePrototypeLibrary:
         self.ema_prototypes = None
         self.ema_wanderer = None
 
+        self.PROTOTYPE_TYPE = 0
+        self.WANDERER_TYPE = 1
+
     def init_ema(self):
         if self.prototype_library is not None:
             self.ema_prototypes = self.prototype_library.clone().detach()
@@ -231,7 +234,7 @@ class FeaturePrototypeLibrary:
         
         device = features.device if isinstance(features, torch.Tensor) else torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         self.ema_prototypes = self.ema_prototypes.to(device)
-        self.ema_wanderer = self.ema_wanderer.to(device)
+        # self.ema_wanderer = self.ema_wanderer.to(device)
         self.prototype_library = self.prototype_library.to(device)
         self.wanderer_library = self.wanderer_library.to(device)
         
@@ -276,11 +279,11 @@ class FeaturePrototypeLibrary:
         :param use_wanderers
         :param explain
         """
-        if self.prototype_library is None:
+        if self.ema_prototypes is None:
             raise ValueError("not initialized!")
         
         device = features.device if isinstance(features, torch.Tensor) else torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-        self.prototype_library = self.prototype_library.to(device)
+        self.ema_prototypes = self.ema_prototypes.to(device)
         self.wanderer_library = self.wanderer_library.to(device)
         
 
@@ -300,14 +303,14 @@ class FeaturePrototypeLibrary:
             nearest_prototype_types = torch.full((batch_size, self.num_classes), "", dtype=torch.string, device=device)
         
 
-        class_centers = self.prototype_library.mean(dim=1)
+        class_centers = self.ema_prototypes.mean(dim=1)
         
         for batch_idx in range(batch_size):
             feat = features[batch_idx].unsqueeze(0)  # [1, feature_dim]
             
             for class_idx in range(self.num_classes):
 
-                prototypes = self.prototype_library[class_idx]
+                prototypes = self.ema_prototypes[class_idx]
                 proto_mask = ~torch.all(prototypes == 0, dim=1)
                 valid_prototypes = prototypes[proto_mask]
                 
@@ -388,10 +391,12 @@ class FeaturePrototypeLibrary:
         :param use_wanderers
         :param explain
         """
-        if self.prototype_library is None:
-            raise ValueError("not initialized")
+        if self.ema_prototypes is None:
+            raise ValueError("not trained with EMA")
         
         device = features.device if isinstance(features, torch.Tensor) else torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.ema_prototypes = self.ema_prototypes.to(device)
+        # self.ema_wanderer = self.ema_wanderer.to(device)
         self.prototype_library = self.prototype_library.to(device)
         self.wanderer_library = self.wanderer_library.to(device)
         
@@ -411,14 +416,14 @@ class FeaturePrototypeLibrary:
             nearest_prototype_types = torch.full((batch_size, self.num_classes), "", dtype=torch.string, device=device)
         
 
-        class_centers = self.prototype_library.mean(dim=1)
+        class_centers = self.ema_prototypes.mean(dim=1) 
         
         for batch_idx in range(batch_size):
             feat = features[batch_idx].unsqueeze(0)  # [1, feature_dim]
             
             for class_idx in range(self.num_classes):
 
-                prototypes = self.prototype_library[class_idx]
+                prototypes = self.ema_prototypes[class_idx]
                 proto_mask = ~torch.all(prototypes == 0, dim=1)
                 valid_prototypes = prototypes[proto_mask]
                 
@@ -438,7 +443,7 @@ class FeaturePrototypeLibrary:
                 m = 2
                 distances = torch.cdist(feat, all_prototypes).squeeze(0)
                 similarities = 1 / (1 + distances.pow(m))   # [num_protos]  
-
+                
                 if explain:
 
                     start_idx = 0
@@ -455,8 +460,7 @@ class FeaturePrototypeLibrary:
 
                     max_sim, max_idx = similarities.max(dim=0)
 
-                    d_ctr = torch.cdist(feat, class_centers[class_idx].unsqueeze(0)).squeeze(0)
-                    center_sim = 1 / (1 + d_ctr.pow(m))
+                    center_sim = -torch.cdist(feat, class_centers[class_idx].unsqueeze(0)).squeeze(0)
                     
 
                     weight_avg = 0.4
@@ -500,7 +504,7 @@ class FeaturePrototypeLibrary:
         
         device = features.device if isinstance(features, torch.Tensor) else torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         self.ema_prototypes = self.ema_prototypes.to(device)
-        self.ema_wanderer = self.ema_wanderer.to(device)
+        # self.ema_wanderer = self.ema_wanderer.to(device)
         self.prototype_library = self.prototype_library.to(device)
         self.wanderer_library = self.wanderer_library.to(device)
         
@@ -691,11 +695,11 @@ class FeaturePrototypeLibrary:
                         self.ema_decay * self.ema_prototypes[class_idx] + 
                         (1 - self.ema_decay) * new_proto
                 ) 
-                if self.ema_wanderer is not None:
-                    self.ema_wanderer[class_idx] = (
-                        self.ema_decay * self.ema_wanderer[class_idx] + 
-                        (1 - self.ema_decay) * new_proto
-                ) 
+                # if self.ema_wanderer is not None:
+                #     self.ema_wanderer[class_idx] = (
+                #         self.ema_decay * self.ema_wanderer[class_idx] + 
+                #         (1 - self.ema_decay) * new_proto
+                # ) 
 
         
         print(f"After update, the num of prototypes is : {self.current_id}, "
@@ -712,8 +716,7 @@ class FeaturePrototypeLibrary:
         new_features = new_features.float().to(device)
         new_labels  = new_labels.long().to(device)
         self.ema_prototypes = self.ema_prototypes.to(device)
-        self.ema_wanderer = self.ema_wanderer.to(device)
-
+        # self.ema_wanderer = self.ema_wanderer.to(device)
         for class_idx in range(self.num_classes):
             mask = new_labels == class_idx
             class_new_feats = new_features[mask]
@@ -759,9 +762,9 @@ class FeaturePrototypeLibrary:
                         self.path_to_features[chosen_path].append(new_id)
                 
                 if self.ema_prototypes is not None:
-                    self.ema_prototypes[class_idx] = (
-                        self.ema_decay * self.ema_prototypes[class_idx] + 
-                        (1 - self.ema_decay) * new_proto
+                    self.ema_prototypes[class_idx][proto_idx] = (
+                        self.ema_decay * self.ema_prototypes[class_idx][proto_idx] + 
+                        (1 - self.ema_decay) * self.prototype_library[class_idx][proto_idx]
                 ) 
 
 
@@ -797,11 +800,11 @@ class FeaturePrototypeLibrary:
                         self.feature_path_map[new_id] = [chosen_path]
                         self.path_to_features[chosen_path].append(new_id)
 
-                if self.ema_wanderer is not None:
-                    self.ema_wanderer[class_idx] = (
-                        self.ema_decay * self.ema_wanderer[class_idx] + 
-                        (1 - self.ema_decay) * new_proto
-                ) 
+                # if self.ema_wanderer is not None:
+                #     self.ema_wanderer[class_idx] = (
+                #         self.ema_decay * self.ema_wanderer[class_idx] + 
+                #         (1 - self.ema_decay) * new_proto
+                # ) 
 
     def get_prototype_info(self, prototype_id):
 
@@ -847,66 +850,210 @@ class FeaturePrototypeLibrary:
         
         return None
 
-    def visualize(self):
-
-        from sklearn.manifold import TSNE
+    def visualize(self, methods=['umap'], target_cluster_strength=0.7):
+        """
+        可视化原型分布，自动调整参数增强聚类效果
+        
+        参数:
+            methods: 要使用的降维方法列表
+            target_cluster_strength: 目标聚类强度(0-1)，值越高聚类越紧凑
+        """
         import matplotlib.pyplot as plt
+        import numpy as np
+        from sklearn.manifold import TSNE
+        from sklearn.decomposition import PCA
+        from sklearn.metrics import silhouette_score
+        try:
+            from umap import UMAP
+        except ImportError:
+            print("UMAP库未安装，将跳过UMAP降维。可以使用pip install umap-learn安装")
+            if 'umap' in methods:
+                methods.remove('umap')
         
-
-        if self.prototype_library is None:
-            raise ValueError("not initialized")
+        # 确保原型库已初始化
+        if self.ema_prototypes is None:
+            raise ValueError("原型库未初始化")
         
-
+        # 合并所有原型进行降维
         all_prototypes = torch.cat([
-            self.prototype_library.view(-1, self.feature_dim),
+            self.ema_prototypes.view(-1, self.feature_dim),
             self.wanderer_library.view(-1, self.feature_dim)
         ], dim=0).cpu().numpy()
         
-
-        tsne = TSNE(n_components=2, random_state=42)
-        prototypes_2d = tsne.fit_transform(all_prototypes)
-        
-
+        # 计算原型数量和标签（用于评估聚类效果）
         proto_count = self.num_classes * self.prototypes_per_class
-        proto_2d = prototypes_2d[:proto_count]
-        wanderer_2d = prototypes_2d[proto_count:]
+        total_points = all_prototypes.shape[0]
         
-
-        plt.figure(figsize=(12, 10))
-        
-
+        # 创建标签（用于 silhouette 分数计算）
+        labels = []
+        # 常规原型标签
         for class_idx in range(self.num_classes):
-            start = class_idx * self.prototypes_per_class
-            end = start + self.prototypes_per_class
-            points = proto_2d[start:end]
-            plt.scatter(points[:, 0], points[:, 1], 
-                        label=f'Class {class_idx} (typical)', 
-                        alpha=0.7, marker='o')
+            labels.extend([class_idx] * self.prototypes_per_class)
+        # 游走原型标签（使用负数区分）
+        for class_idx in range(self.num_classes):
+            labels.extend([-class_idx-1] * self.num_wanderers_per_class)
+        labels = np.array(labels)
+        
+        # 设置图形
+        fig, axes = plt.subplots(1, len(methods), figsize=(6*len(methods), 6))
+        if len(methods) == 1:
+            axes = [axes]  # 确保axes是可迭代的
+        
+        # 根据目标聚类强度自动调整参数
+        # 聚类强度越高，倾向于更紧凑的聚类
+        compactness_factor = 1.0 - target_cluster_strength
+        
+        # 为每种降维方法创建可视化
+        for ax, method in zip(axes, methods):
+            best_embedding = None
+            best_score = -1
             
-            # ID
-            # for i in range(len(points)):
-            #     prototype_id = self.prototype_ids[class_idx, i]
-            #     if prototype_id != -1:
-            #         plt.annotate(str(prototype_id), 
-            #                     (points[i, 0], points[i, 1]), 
-            #                     fontsize=9, color='black')
-        
-
-        for class_idx in range(self.num_classes):
-            start = class_idx * self.num_wanderers_per_class
-            end = start + self.num_wanderers_per_class
-            points = wanderer_2d[start:end]
-            plt.scatter(points[:, 0], points[:, 1], 
+            # 尝试不同参数组合，选择 silhouette 分数最高的
+            if method == 'tsne':
+                # t-SNE 参数网格 - 重点调整 perplexity 和 learning_rate
+                perplexity_values = [max(5, int(proto_count * (0.1 + 0.4 * compactness_factor))),
+                                    max(10, int(proto_count * (0.2 + 0.3 * compactness_factor)))]
+                learning_rates = [100, 200, 500]
+                
+                for perplexity in perplexity_values:
+                    for lr in learning_rates:
+                        reducer = TSNE(
+                            n_components=2, 
+                            random_state=42, 
+                            perplexity=min(perplexity, proto_count-1),
+                            learning_rate=lr,
+                            early_exaggeration=12.0 * (1.0 + compactness_factor)  # 控制早期聚类紧凑度
+                        )
+                        embedding = reducer.fit_transform(all_prototypes)
+                        
+                        # 计算 silhouette 分数评估聚类效果
+                        try:
+                            score = silhouette_score(embedding, labels)
+                            if score > best_score:
+                                best_score = score
+                                best_embedding = embedding
+                        except:
+                            # 处理样本太少的情况
+                            best_embedding = embedding
+                title = f't-SNE (score: {best_score:.2f})'
+                
+            elif method == 'pca':
+                # PCA 是线性方法，聚类效果可能不如非线性方法
+                # 可以尝试核PCA来捕捉非线性结构
+                from sklearn.decomposition import KernelPCA
+                
+                # 尝试不同核函数
+                kernels = ['linear', 'rbf', 'poly']
+                for kernel in kernels:
+                    reducer = KernelPCA(
+                        n_components=2, 
+                        kernel=kernel,
+                        gamma=0.1 if kernel == 'rbf' else None
+                    )
+                    embedding = reducer.fit_transform(all_prototypes)
+                    
+                    try:
+                        score = silhouette_score(embedding, labels)
+                        if score > best_score:
+                            best_score = score
+                            best_embedding = embedding
+                    except:
+                        best_embedding = embedding
+                title = f'Kernel PCA (score: {best_score:.2f})'
+                
+            elif method == 'umap':
+                # UMAP 参数网格 - 重点调整 n_neighbors 和 min_dist
+                n_neighbors_values = [
+                    max(5, int(proto_count * (0.05 + 0.2 * compactness_factor))),
+                    max(10, int(proto_count * (0.1 + 0.15 * compactness_factor)))
+                ]
+                # min_dist_values = [0.01 + 0.2 * compactness_factor, 
+                #                 0.05 + 0.15 * compactness_factor]
+                min_dist_values = [0.9 ,
+                              0.5 ]
+                
+                for n_neighbors in n_neighbors_values:
+                    for min_dist in min_dist_values:
+                        reducer = UMAP(
+                            n_components=2, 
+                            random_state=42, 
+                            n_neighbors=min(n_neighbors, proto_count-1),
+                            min_dist=min_dist,  # 控制聚类紧凑度，值越小越紧凑
+                            spread=1.0 + compactness_factor  # 控制分布范围
+                        )
+                        embedding = reducer.fit_transform(all_prototypes)
+                        
+                        try:
+                            score = silhouette_score(embedding, labels)
+                            if score > best_score:
+                                best_score = score
+                                best_embedding = embedding
+                        except:
+                            best_embedding = embedding
+                title = f'UMAP (score: {best_score:.2f})'
+                
+            else:
+                raise ValueError(f"不支持的降维方法: {method}")
+            
+            prototypes_2d = best_embedding
+            
+            # 分离常规原型和游走原型的降维结果
+            proto_2d = prototypes_2d[:proto_count]
+            wanderer_2d = prototypes_2d[proto_count:]
+            
+            # 绘制常规原型
+            for class_idx in range(self.num_classes):
+                start = class_idx * self.prototypes_per_class
+                end = start + self.prototypes_per_class
+                points = proto_2d[start:end]
+                # 根据聚类分数动态调整点大小和透明度
+                point_size = 15 + 20 * (1 - best_score) if best_score != -1 else 50
+                alpha = 0.6 + 0.3 * (1 - compactness_factor)
+                
+                ax.scatter(points[:, 0], points[:, 1], 
+                        label=f'Class {class_idx} (normal)', 
+                        alpha=alpha, marker='o', s=point_size)
+            
+            # 绘制游走原型
+            for class_idx in range(self.num_classes):
+                start = class_idx * self.num_wanderers_per_class
+                end = start + self.num_wanderers_per_class
+                points = wanderer_2d[start:end]
+                ax.scatter(points[:, 0], points[:, 1], 
                         label=f'Class {class_idx} (wander)', 
-                        alpha=0.7, marker='x')
+                        alpha=alpha, marker='x', s=point_size)
             
-        
-        plt.legend()
-        plt.title('Prototype library visualization')
-        plt.xlabel('t-SNE 1')
-        plt.ylabel('t-SNE 2')
-        plt.grid(True)
+            ax.set_title(title)
+            ax.set_xlabel(f'{method.upper()} 1')
+            ax.set_ylabel(f'{method.upper()} 2')
+            ax.grid(True, alpha=0.3)
+                
+        # 调整布局和图例，防止图例超出边界
+        # plt.subplots_adjust(right=0.65)  # 为图例留出更多空间（右侧留出25%）
+
+        # 获取图例句柄和标签
+        handles, labels = axes[-1].get_legend_handles_labels()
+        by_label = dict(zip(labels, handles))  # 去重图例
+
+        # 调整图例位置参数，确保完全显示在图形内
+        # fig.legend(by_label.values(), by_label.keys(), 
+        #         loc='center left',           # 图例的参考点
+        #         bbox_to_anchor=(0.8, 0.5),   # 向左移动图例，避免超出
+        #         bbox_transform=fig.transFigure,  # 使用图形坐标系统
+        #         fontsize=8,                  # 适当减小字体
+        #         borderaxespad=0.1,           # 调整与坐标轴的距离
+        #         frameon=True)                # 添加边框，使图例更清晰
+
+        # 可选：如果图例仍然拥挤，可以限制每行显示的条目数
+        # import matplotlib.gridspec as gridspec
+        # fig.legend(by_label.values(), by_label.keys(), 
+        #            loc='center left',
+        #            bbox_to_anchor=(0.8, 0.5),
+        #            ncol=2,  # 每行显示2个条目
+        #            fontsize=8)
+
         return plt
+
 
     def save(self, path):
         """保存原型库及映射关系"""
@@ -996,13 +1143,100 @@ if __name__ == "__main__":
     else:
         print(f"not found {prototype_id}")
 
-    plt = library.visualize()
-    plt.show()
+    # plt = library.visualize()
+    # plt.show()
 
 
     library.save("prototype_library.pth")
 
     loaded_library = FeaturePrototypeLibrary.load("prototype_library.pth")
 
+if __name__ == "__main__":
+    import torch
+    import numpy as np
 
+    # 设置随机种子，保证结果可复现
+    torch.manual_seed(42)
+    np.random.seed(42)
+
+    # 配置参数
+    num_classes = 4  # 类别数
+    prototypes_per_class = 30  # 每个类别的常规原型数
+    num_wanderers_per_class = 5  # 每个每个类别的游走原型数
+    feature_dim = 256  # 特征维度
+    num_samples = 500  # 样本数
+    test_samples = 5  # 测试样本数
+
+    # 生成随机训练数据
+    # 为每个类别生成有区分度的特征（添加高斯噪声）
+    # means中心特征，使不同类别有明显区分
+    class_centers = torch.randn(num_classes, feature_dim) * 5.0
+    features = []
+    labels = []
+    paths = []
+
+    for class_idx in range(num_classes):
+        # 为每个类别生成样本
+        class_features = class_centers[class_idx] + torch.randn(num_samples // num_classes, feature_dim)
+        features.append(class_features)
+        labels.extend([class_idx] * (num_samples // num_classes))
+        paths.extend([f"path_{class_idx}_{i}" for i in range(num_samples // num_classes)])
+
+    features = torch.cat(features, dim=0)
+    labels = np.array(labels)
+
+    # 初始化并创建原型库
+    prototype_lib = FeaturePrototypeLibrary(
+        num_classes=num_classes,
+        prototypes_per_class=prototypes_per_class,
+        num_wanderers_per_class=num_wanderers_per_class,
+        wander_margin=0.5
+    )
+    prototype_lib.create(features, labels, paths)
+
+    # 生成测试特征（混合已知类别和轻微变异的样本）
+    test_features = []
+    true_labels = []
+    for i in range(test_samples):
+        # 随机选择一个类别
+        true_class = np.random.randint(num_classes)
+        # 生成接近该类别中心的特征，加入一些噪声
+        test_feat = class_centers[true_class] + torch.randn(feature_dim) * 0.8
+        test_features.append(test_feat)
+        true_labels.append(true_class)
+    test_features = torch.stack(test_features)
+
+    # 测试compare_exp方法（不使用解释模式）
+    print("\n=== 测试 compare_exp (无解释) ===")
+    logits = prototype_lib.compare_exp(test_features, use_wanderers=True)
+    print(f"logits 形状: {logits.shape}")  # 应为 [test_samples, num_classes]
+    predictions = torch.argmax(logits, dim=1)
+    
+    for i in range(test_samples):
+        print(f"测试样本 {i}: 真实类别 {true_labels[i]}, 预测类别 {predictions[i]}, 置信度 {logits[i][predictions[i]]:.4f}")
+
+    # 测试compare_exp方法（使用解释模式）
+    print("\n=== 测试 compare_exp (带解释) ===")
+    result = prototype_lib.compare_exp(test_features, use_wanderers=True, explain=True)
+    print(f"返回结果包含的键: {list(result.keys())}")
+    
+    for i in range(test_samples):
+        pred_class = torch.argmax(result["logits"][i]).item()
+        nearest_proto_id = result["nearest_prototype_ids"][i, pred_class].item()
+        nearest_proto_type = result["nearest_prototype_types"][i, pred_class].item()
+        
+        print(f"\n测试样本 {i}:")
+        print(f"  真实类别: {true_labels[i]}, 预测类别: {pred_class}")
+        print(f"  最相似原型ID: {nearest_proto_id}, 类型: {nearest_proto_type}")
+        print(f"  类别相似度: {result['logits'][i].detach().numpy()}")
+
+        
+        # 打印该样本与预测类别的所有原型的相似度
+        proto_sim = result["similarity_matrix"][i, pred_class].detach().numpy()
+        valid_sim = proto_sim[proto_sim != 0]  # 过滤掉无效的0值
+        print(f"  与预测类别的原型相似度: \n{valid_sim}")
+
+    # 可视化原型库（可选）
+    # plt = prototype_lib.visualize()
+    # plt.show()
  
