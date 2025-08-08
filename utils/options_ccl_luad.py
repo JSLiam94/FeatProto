@@ -1,132 +1,104 @@
+import argparse
 import os
 
-import csv
-import time
-import numpy as np
-import importlib
-from datasets.dataset_survival import Generic_MIL_Survival_Dataset
-from utils.options_ccl_luad import parse_args
-from utils.util import get_split_loader, set_seed
-
-from utils.loss import define_loss
-from utils.optimizer import define_optimizer
-from utils.scheduler import define_scheduler
-os.environ['CUDA_VISIBLE_DEVICES'] = '0'
-
-def main(args):
-    # set random seed for reproduction
-    set_seed(args.seed)
-
-    # create results directory
-    results_dir = "./results/{dataset}/[{fpup_type}]-[{model}]-[{fusion}]-[{alpha}]-[{time}]".format(
-        dataset=args.dataset,
-        fpup_type=args.update_method,
-        model=args.model,
-        fusion=args.fusion,
-        alpha=args.alpha,
-        time=time.strftime("%Y-%m-%d]-[%H-%M-%S"),
+def parse_args():
+    # Training settings
+    parser = argparse.ArgumentParser(description="Configurations for Survival Analysis on TCGA Data.")
+    # Checkpoint + Misc. Pathing Parameters
+    parser.add_argument(
+        "--data_root_dir", type=str, default=r"/home/zhengjingyuan/JS/CZW/luad", help="Data directory to WSI features (extracted via CLAM"
     )
-    if not os.path.exists(results_dir):
-        os.makedirs(results_dir)
+    parser.add_argument("--seed", type=int, default=13, help="Random seed for reproducible experiment (default: 1)")
+    parser.add_argument(
+        "--which_splits", type=str, default="5foldcv", help="Which splits folder to use in ./splits/ (Default: ./splits/5foldcv"
+    )
+    parser.add_argument(
+        "--prototype_dir", type=str, default="prototype_lib_ccl", help="dir for prototypes"
+    )
+    parser.add_argument(
+        "--writer_dir", type=str, default="log", help="dir for prototypes"
+    )
+    parser.add_argument(
+        "--visualize_prototypes", action='store_true', default=False,
+    )
 
-    # 5-fold cross validation
-    header = ["folds", "fold 0", "fold 1", "fold 2", "fold 3", "fold 4", "mean", "std"]
-    best_epoch = ["best epoch"]
-    best_score = ["best cindex"]
+    parser.add_argument(
+        "--dataset",
+        type=str,
+        default="tcga_luad",
+        help='Which cancer type within ./splits/<which_dataset> to use for training. Used synonymously for "task" (Default: tcga_luad_100)',
+    )
+    parser.add_argument("--log_data", action="store_true", default=True, help="Log data using tensorboard")
+    parser.add_argument("--evaluate", action="store_true", dest="evaluate", help="Evaluate model on test set")
+    parser.add_argument("--resume", type=str, default="", metavar="PATH", help="Path to latest checkpoint (default: none)")
 
-    # start 5-fold CV evaluation.
-    for fold in range(5):
-        # build dataset
-        print(f"==================fold{fold}==================")
-        dataset = Generic_MIL_Survival_Dataset(
-            csv_path="datasets/tcga_luad_all_clean.csv",
-            modal=args.modal,
-            OOM=args.OOM,
-            apply_sig=True,
-            data_dir=args.data_root_dir,
-            shuffle=False,
-            seed=args.seed,
-            patient_strat=False,
-            n_bins=4,
-            label_col="survival_months",
-        )
-        split_dir = os.path.join("./splits", args.which_splits, args.dataset)
-        train_dataset, val_dataset = dataset.return_splits(
-            from_id=False, csv_path="{}/splits_{}.csv".format(split_dir, fold)
-        )
-        train_loader = get_split_loader(
-            train_dataset,
-            training=True,
-            weighted=args.weighted_sample,
-            modal=args.modal,
-            batch_size=args.batch_size,
-        )
-        val_loader = get_split_loader(
-            val_dataset, modal=args.modal, batch_size=args.batch_size
-        )
-        print(
-            "training: {}, validation: {}".format(len(train_dataset), len(val_dataset))
-        )
+    parser.add_argument("--OOM", type=int, default=0, help="Ramdomly sampling some patches to avoid OOM error")
 
-        # build model, criterion, optimizer, schedular
-        if args.model == "cmta":
-            from models.cmta.network import CMTA
-            from models.cmta.engine import Engine
+    # Model Parameters.
+    parser.add_argument(
+        "--model",
+        type=str,
+        default="CCL",
+        help="Type of model (Default: cmta)",
+    )
+    parser.add_argument(
+        "--model_size",
+        type=str,
+        choices=[
+            "small",
+            "large",
+        ],
+        default="large",
+        help="Size of some models (Transformer)",
+    )
+    parser.add_argument(
+        "--modal",
+        type=str,
+        choices=["omic", "path", "pathomic", "cluster", "coattn"],
+        default="coattn",
+        help="Specifies which modalities to use / collate function in dataloader.",
+    )
+    parser.add_argument(
+        "--fusion",
+        type=str,
+        choices=["concat", "bilinear"],
+        default="concat",
+        help="Modality fuison strategy",
+    )
+    parser.add_argument("--alpha", type=float, default=0.5, help="hyper-parameter of loss function")
+    parser.add_argument("--beta", type=float, default=0.5, help="hyper-parameter of loss function")
+    parser.add_argument('--warm_epoch',      type=int, default=5)
+    # Optimizer Parameters + Survival Loss Function
+    parser.add_argument("--optimizer", type=str, choices=["SGD", "Adam",
+                        "AdamW", "RAdam", "PlainRAdam", "Lookahead"], default="SGD")
+    parser.add_argument("--scheduler", type=str, choices=["None", "exp", "step", "plateau", "cosine"], default="exp")
+    parser.add_argument("--num_epoch", type=int, default=30, help="Maximum number of epochs to train (default: 30)")
+    parser.add_argument("--n_classes", type=int, default=4, help="n_classes number")
+    parser.add_argument("--batch_size", type=int, default=1, help="Batch Size (Default: 1, due to varying bag sizes)")
+    parser.add_argument('--generator',		 action='store_true', default=False, help='Use generator.')
+    parser.add_argument("--lr", type=float, default=0.0001, help="Learning rate (default: 0.0001)")
+    parser.add_argument("--weight_decay", type=float, default=1e-5, help="Weight decay")
+    parser.add_argument(
+        "--loss",
+        type=str,
+        default="nll_surv_l1_fp",
+        help="slide-level classification loss function (default: nll_surv_l1_fp)",
+    )
+    parser.add_argument("--weighted_sample", action="store_true", default=True, help="Enable weighted sampling")
+    parser.add_argument('--prototypes_per_class', 			     type=int, default=40,
+                        help='Number of prototypes_per_class (default: 30)')
+    parser.add_argument('--prototypes_enhance',       action='store_true', default=False,
+                        help='Whether or not to enhance prototypes')
+    
+    parser.add_argument('--incremental_decay', type=float, default=0.6, help='EMA decay coefficient')
+    parser.add_argument('--version_weight', type=float, default=0.3, help='history version weight')
+    parser.add_argument('--version_similarity_threshold', type=float, default=0.7, help='similarity threshold of multi_version')
+    parser.add_argument('--update_threshold', type=float, default=0.7, help='similarity threshold')
+    parser.add_argument('--update_strategy', type=str, default="replace", help='update stage,add/replace ')
+    parser.add_argument('--update_method', type=str, default='basic', 
+                        choices=['create','basic', 'incremental', 'alignment', 'multi_version'], 
+                        help='Feature prototype library update method')
+    args = parser.parse_args()
+    print(args.update_method)
+    return args
 
-            print(train_dataset.omic_sizes)
-            model_dict = {
-                "omic_sizes": train_dataset.omic_sizes,
-                "n_classes": 4,
-                "fusion": args.fusion,
-                "model_size": args.model_size,
-            }
-            model = CMTA(**model_dict)
-            criterion = define_loss(args)
-            optimizer = define_optimizer(args, model)
-            scheduler = define_scheduler(args, optimizer)
-            engine = Engine(args, results_dir, fold)
-        elif args.model == "CCL":
-            print("Using CCL model")
-            try:
-                from models.CCL.engine import Engine
-                my_module = importlib.import_module('models.{}.network'.format(args.model))
-                model = getattr(my_module, args.model)(args)
-                criterion = define_loss(args)
-                optimizer = define_optimizer(args, model)
-                scheduler = define_scheduler(args, optimizer)
-                engine = Engine(args, results_dir, fold)
-            except:
-                raise NotImplementedError("An error occur when loading \'{}\' model.".format(args.model))
-
-        else:
-            raise NotImplementedError(
-                "Model [{}] is not implemented".format(args.model)
-            )
-        # start training
-        score, epoch = engine.learning(
-            model, train_loader, val_loader, criterion, optimizer, scheduler
-        )
-        # save best score and epoch for each fold
-        best_epoch.append(epoch)
-        best_score.append(score)
-
-    # finish training
-    # mean and std
-    best_epoch.append("~")
-    best_epoch.append("~")
-    best_score.append(np.mean(best_score[1:6]))
-    best_score.append(np.std(best_score[1:6]))
-
-    csv_path = os.path.join(results_dir, "results.csv")
-    print("############", csv_path)
-    with open(csv_path, "w", encoding="utf-8", newline="") as fp:
-        writer = csv.writer(fp)
-        writer.writerow(header)
-        writer.writerow(best_epoch)
-        writer.writerow(best_score)
-
-
-if __name__ == "__main__":
-    args = parse_args()
-    results = main(args)
-    print("finished!")
