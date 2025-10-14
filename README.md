@@ -1,4 +1,6 @@
-# Multimodal Feature Prototype Learning for Accurate and Interpretable Cancer Survival Prediction
+# Multimodal Feature Prototype Learning for Interpretable and Discriminative Cancer Survival Prediction
+
+[paper](https://arxiv.org/abs/2510.06113)
 
 ## 💡Primary contributions
 
